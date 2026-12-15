@@ -1,0 +1,739 @@
+/* Kod Ağacı - stil dosyası (mobile-first: önce telefon, sonra büyük ekran) */
+
+/* El yazısı fontu (Caveat, SIL Open Font License). Sitenin içinde barındırıyoruz:
+   Google Fonts'a istek atmadan, ziyaretçinin IP'sini üçüncü tarafa göndermeden.
+   unicode-range: tarayıcı sadece gereken dosyayı indirir (ğ, ı, ş ikinci dosyada). */
+@font-face {
+  font-family: "Caveat";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("fonts/caveat-latin-600-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+    U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Caveat";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("fonts/caveat-latin-ext-600-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root {
+  --bg-top: #05070d;
+  --bg-bottom: #0c1b2e;
+  --text: #eef3ff;
+  --muted: #9fb0c8;
+  --gold: #ffd166;
+  --green: #2ecc71;
+  --red: #ff6b85;
+  --card: #0e182a;
+  --panel: rgba(255, 255, 255, 0.04);
+  --border: rgba(255, 255, 255, 0.12);
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --hand: "Caveat", "Segoe Print", "Bradley Hand", cursive;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 50% 30%, rgba(46, 204, 113, 0.12), transparent 60%),
+    linear-gradient(180deg, var(--bg-top), var(--bg-bottom));
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: var(--sans);
+  line-height: 1.5;
+}
+
+.app {
+  width: min(100%, 560px);
+  margin: 0 auto;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+a {
+  color: var(--gold);
+}
+
+button {
+  font: inherit;
+}
+
+/* ============ Başlık ============ */
+.top {
+  text-align: center;
+}
+
+.eyebrow {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  color: var(--green);
+}
+
+h1 {
+  margin: 2px 0 4px;
+  font-size: clamp(2rem, 9vw, 2.8rem);
+  letter-spacing: -0.02em;
+  background: linear-gradient(90deg, var(--gold), #fff5d6, var(--gold));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.subtitle {
+  margin: 0;
+  color: var(--muted);
+}
+
+.counters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.pill {
+  margin: 0;
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.9rem;
+}
+
+.pill[hidden] {
+  display: none;
+}
+
+.pill strong {
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============ Ağaç ============ */
+.stage {
+  position: relative;
+}
+
+#tree {
+  display: block;
+  width: 100%;
+  height: min(62vh, 560px);
+  min-height: 360px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.hint {
+  margin: 0;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.wish-card {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 8px;
+  z-index: 2;
+  padding: 16px 44px 14px 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+  animation: pop 0.25s ease-out;
+}
+
+.wish-card[hidden] {
+  display: none;
+}
+
+.wish-text {
+  margin: 0;
+  font-family: var(--hand);
+  font-size: 1.6rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.wish-meta {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+/* ============ Post-it (ortak) ============ */
+.note {
+  --note: #ffe680;
+  --ink: #3d3200;
+  position: relative;
+  color: var(--ink);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.35), transparent 35%),
+    linear-gradient(135deg, transparent 88%, rgba(0, 0, 0, 0.08) 100%),
+    var(--note);
+  border-radius: 2px 2px 14px 2px; /* sağ alt köşe hafif kıvrık */
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.15),
+    0 12px 24px -10px rgba(0, 0, 0, 0.6);
+  transition: background-color 0.25s;
+}
+
+.tape {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  width: 84px;
+  height: 22px;
+  transform: translateX(-50%) rotate(-3deg);
+  background: rgba(255, 255, 255, 0.45);
+  border-left: 1px dashed rgba(0, 0, 0, 0.08);
+  border-right: 1px dashed rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+  pointer-events: none;
+}
+
+/* ============ Form ============ */
+.wish-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px 16px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+}
+
+.form-title {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.note-editor {
+  margin: 8px 6px 0;
+  padding: 22px 18px 12px;
+  transform: rotate(-1deg);
+}
+
+.note-editor:focus-within {
+  outline: 3px solid rgba(255, 255, 255, 0.7);
+  outline-offset: 4px;
+}
+
+.note-editor textarea {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--hand);
+  font-size: 1.9rem;
+  line-height: 1.15;
+  resize: none;
+  outline: none;
+}
+
+.note-editor textarea::placeholder {
+  color: var(--ink);
+  opacity: 0.45;
+}
+
+.note-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 6px;
+}
+
+.note-sign {
+  font-family: var(--hand);
+  font-size: 1.35rem;
+  opacity: 0.8;
+  overflow-wrap: anywhere;
+}
+
+.char-count {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  opacity: 0.6;
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+legend,
+.field > label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.optional {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* Renk seçici */
+.swatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.swatch {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 4px 4px 10px 4px;
+  background: var(--note);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+.swatch input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.swatch:hover {
+  transform: translateY(-2px) rotate(-4deg);
+}
+
+.swatch:has(input:checked) {
+  transform: translateY(-3px) rotate(-6deg);
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+.swatch:has(input:focus-visible) {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="date"],
+input:not([type]) {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px; /* iOS 16px altındaki alanlarda otomatik yakınlaştırma yapar */
+}
+
+input:focus {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+
+.help {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* ============ Zaman kapsülü ============ */
+.capsule {
+  padding: 14px;
+  border: 1px dashed rgba(255, 209, 102, 0.45);
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 100% 0, rgba(255, 209, 102, 0.12), transparent 55%),
+    rgba(0, 0, 0, 0.15);
+}
+
+.toggle {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  cursor: pointer;
+}
+
+.toggle input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.toggle-ui {
+  flex: none;
+  position: relative;
+  width: 46px;
+  height: 28px;
+  margin-top: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  transition: background 0.2s;
+}
+
+.toggle-ui::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s;
+}
+
+.toggle input:checked + .toggle-ui {
+  background: var(--gold);
+}
+
+.toggle input:checked + .toggle-ui::after {
+  transform: translateX(18px);
+}
+
+.toggle input:focus-visible + .toggle-ui {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.toggle-text strong {
+  display: block;
+}
+
+.toggle-text small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.capsule-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 16px;
+  animation: pop 0.25s ease-out;
+}
+
+.capsule-fields[hidden] {
+  display: none;
+}
+
+.date-chips {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.chip {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.chip input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.chip:has(input:checked) {
+  border-color: var(--gold);
+  background: rgba(255, 209, 102, 0.1);
+}
+
+.chip:has(input:focus-visible) {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.chip-title {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.chip-date {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.date-input {
+  margin-top: 8px;
+}
+
+.date-input[hidden] {
+  display: none;
+}
+
+.consent {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.consent input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  accent-color: var(--gold);
+}
+
+/* Gönder */
+#submit {
+  padding: 15px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(90deg, #ffb703, var(--gold));
+  color: #1a1300;
+  font-weight: 700;
+  font-size: 1.05rem;
+  cursor: pointer;
+  box-shadow: 0 8px 24px -8px rgba(255, 183, 3, 0.6);
+  transition: transform 0.1s, opacity 0.2s;
+}
+
+#submit:active {
+  transform: scale(0.98);
+}
+
+#submit:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.status {
+  min-height: 1.5em;
+  margin: -4px 0 0;
+  font-size: 0.95rem;
+  text-align: center;
+}
+
+.status[data-kind="error"] {
+  color: var(--red);
+}
+
+.status[data-kind="success"] {
+  color: var(--green);
+}
+
+/* ============ Dilek duvarı ============ */
+.wall-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.wall-sub {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.wall {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 26px 16px;
+  margin: 22px 0 0;
+  padding: 0 4px;
+  list-style: none;
+}
+
+.wall-note {
+  transform: rotate(var(--tilt, 0deg));
+}
+
+.wall-note.is-fresh {
+  animation: stick 0.6s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+@keyframes stick {
+  from {
+    opacity: 0;
+    transform: translateY(-24px) rotate(calc(var(--tilt) + 8deg)) scale(1.08);
+  }
+}
+
+.note-button {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 132px;
+  padding: 20px 12px 10px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.note-button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+}
+
+.note-text {
+  flex: 1;
+  margin: 0;
+  font-family: var(--hand);
+  font-size: 1.45rem;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.note-meta {
+  margin: 10px 0 0;
+  font-size: 0.75rem;
+  opacity: 0.75;
+}
+
+.mine {
+  position: absolute;
+  right: -6px;
+  bottom: -10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fff;
+  color: #222;
+  font-size: 0.7rem;
+  font-weight: 700;
+  transform: rotate(-6deg);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+#wall-more {
+  margin-top: 22px;
+  width: 100%;
+}
+
+#wall-more[hidden] {
+  display: none;
+}
+
+.ghost {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+/* ============ Alt bilgi ============ */
+footer {
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+footer p {
+  margin: 4px 0;
+}
+
+.fineprint {
+  font-size: 0.75rem;
+  opacity: 0.8;
+}
+
+.badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(255, 209, 102, 0.12);
+  color: var(--gold);
+}
+
+.badge[hidden] {
+  display: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Büyük ekranlarda duvar 3 sütun */
+@media (min-width: 520px) {
+  .wall {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ============ Aydınlatma metni (gizlilik.html) ============ */
+.doc { display: block; }
+.doc h1 { font-size: 1.8rem; }
+.doc h2 { margin: 28px 0 6px; font-size: 1.05rem; color: var(--gold); }
+.doc p, .doc li { color: #d6deea; }
+.doc ul { padding-left: 20px; }
+.doc table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.doc th, .doc td { padding: 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+.doc th { color: var(--muted); font-weight: 600; }

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Aydınlatma Metni · Kod Ağacı</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app doc">
+    <p><a href="./">← Kod Ağacı'na dön</a></p>
+    <h1>Kişisel Verilerin İşlenmesine İlişkin Aydınlatma Metni</h1>
+    <p>Kod Ağacı, bir bilgisayar mühendisliği öğrencisinin kişisel ve kâr amacı gütmeyen projesidir.
+      Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında hangi verileri
+      neden işlediğimizi açıklar.</p>
+
+    <h2>Veri sorumlusu</h2>
+    <p>Hayrun Nisa Birkan (proje sahibi). İletişim: <span id="contact">Instagram üzerinden</span></p>
+
+    <h2>Hangi verileri işliyoruz?</h2>
+    <table>
+      <tr><th>Veri</th><th>Görünürlük</th><th>Ne kadar saklanır?</th></tr>
+      <tr><td>Dilek metni, takma ad (isteğe bağlı), post-it rengi, asılma zamanı</td>
+          <td><strong>Herkese açık</strong>: ağaçta ve dilek duvarında görünür</td>
+          <td>Proje yayında kaldığı sürece</td></tr>
+      <tr><td>E-posta adresi ve teslim tarihi (sadece “bana geri gelsin” seçeneğini işaretlersen)</td>
+          <td><strong>Gizli</strong>: hiçbir sayfada görünmez, kimseyle paylaşılmaz</td>
+          <td>Seçtiğin tarihte e-posta gönderilince <strong>hemen silinir</strong>.
+              Gönderilemezse 5 denemeden sonra silinir.</td></tr>
+    </table>
+    <p>IP adresi, konum, cihaz bilgisi gibi verileri biz toplamıyoruz. Site çerez (cookie) kullanmaz.
+      Tarayıcında sadece “hangi dilek senin” ve “bekleme süresi” bilgisi yerel olarak (localStorage)
+      tutulur ve bize gönderilmez.</p>
+
+    <h2>Amaç ve hukuki sebep</h2>
+    <ul>
+      <li>Dilekleri ağaçta göstermek: dileği kendi isteğinle herkese açık olarak paylaşman.</li>
+      <li>Dileğini seçtiğin tarihte sana e-postayla geri göndermek: <strong>açık rızan</strong> (KVKK m. 5/1).
+        E-posta adresin başka hiçbir amaçla (reklam, bülten vb.) kullanılmaz.</li>
+    </ul>
+
+    <h2>Yurt dışına aktarım</h2>
+    <p>Veriler, hizmet aldığımız şu sağlayıcıların sunucularında işlenir. E-posta adresi için bu aktarıma
+      açık rızan alınır (KVKK m. 9):</p>
+    <ul>
+      <li><strong>Supabase</strong>: veritabanı (sunucu bölgesi: Avrupa Birliği, Frankfurt)</li>
+      <li><strong>GitHub</strong>: sitenin yayınlanması ve e-posta gönderim işinin çalıştırılması</li>
+      <li><strong>E-posta gönderim servisi</strong> (Brevo veya Resend): sadece gönderim anında</li>
+    </ul>
+
+    <h2>Haklarınız</h2>
+    <p>KVKK m. 11 uyarınca verilerinin işlenip işlenmediğini öğrenme, düzeltilmesini veya silinmesini
+      isteme ve açık rızanı geri alma hakkına sahipsin. Bekleyen bir mektubu iptal etmek ya da bir dileği
+      kaldırmak için yukarıdaki iletişim kanalından yazman yeterli. Dileğin metnini ve yaklaşık asılma
+      zamanını belirtirsen kaydı bulup silebiliriz.</p>
+
+    <h2>Önemli not</h2>
+    <p>Dilekler herkese açıktır. Lütfen dilek metnine veya takma ada ad-soyad, telefon, adres gibi
+      kişisel bilgi yazma. Uygunsuz içerikler önceden haber verilmeksizin kaldırılabilir.</p>
+
+    <p class="fineprint">Son güncelleme: Aralık 2026</p>
+  </main>
+  <script type="module" src="js/privacy.js"></script>
+</body>
+</html>

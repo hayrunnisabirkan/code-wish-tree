@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- İçerik Güvenlik Politikası: sadece kendi dosyalarımız ve Supabase. Bir açık olsa bile
+       sayfaya dışarıdan script sokulup çalıştırılamaz (XSS için ikinci savunma hattı). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Kod Ağacı 2027 · Dileğini as</title>
+  <meta name="description" content="Kodla yazılmış bir yılbaşı ağacı. 2027 dileğini as, istersen bir gün e-postana geri gelsin.">
+  <meta name="theme-color" content="#05070d">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Kod Ağacı 2027 🎄">
+  <meta property="og:description" content="2027 dileğini as. Ağaçta bir ışık olsun, istersen bir gün e-postana geri gelsin.">
+  <!-- Link WhatsApp/Instagram'da paylaşılınca görünen önizleme görseli. Depo adı değişirse bu adresi de güncelle. -->
+  <meta property="og:image" content="https://hayrunnisabirkan.github.io/code-wish-tree/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
+  <link rel="preload" href="fonts/caveat-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <p class="eyebrow">// wishes_2027.c</p>
+      <h1>Kod Ağacı</h1>
+      <p class="subtitle">Bu ağaç kodla yazıldı. Dileğini as, ağaçta bir ışık olsun.</p>
+      <div class="counters" aria-live="polite">
+        <p class="pill">✨ <strong id="count">0</strong> dilek asıldı</p>
+        <p class="pill" id="letters-pill" hidden>📬 <strong id="letters-count">0</strong> dilek geleceğe yolda</p>
+      </div>
+    </header>
+
+    <section class="stage" aria-label="Dilek ağacı">
+      <canvas id="tree" role="img"
+              aria-label="Kod karakterlerinden oluşan, dileklerle süslenmiş yılbaşı ağacı"></canvas>
+      <p class="hint">Işıklara dokun, dilekleri oku</p>
+      <div class="wish-card" id="wish-card" hidden>
+        <p class="wish-text" id="wish-card-text"></p>
+        <p class="wish-meta" id="wish-card-meta"></p>
+        <button type="button" class="close" id="wish-card-close" aria-label="Kartı kapat">×</button>
+      </div>
+    </section>
+
+    <form class="wish-form" id="wish-form" novalidate>
+      <h2 class="form-title">2027 dileğin</h2>
+
+      <!-- Dilek kutusu = canlı post-it önizlemesi -->
+      <div class="note note-editor" id="note-editor" data-color="yellow">
+        <span class="tape" aria-hidden="true"></span>
+        <label for="wish-text" class="visually-hidden">2027 dileğin</label>
+        <textarea id="wish-text" name="text" maxlength="80" rows="3" required
+                  placeholder="2027'de en çok ne istiyorsun?"></textarea>
+        <div class="note-foot">
+          <span class="note-sign" id="note-sign">— sen</span>
+          <span class="char-count" id="char-count" aria-hidden="true">0/80</span>
+        </div>
+      </div>
+
+      <fieldset class="swatches">
+        <legend>Post-it rengin</legend>
+        <div class="swatch-row" id="swatches"><!-- app.js doldurur --></div>
+      </fieldset>
+
+      <div class="field">
+        <label for="wish-name">Takma adın <span class="optional">· isteğe bağlı</span></label>
+        <input id="wish-name" name="name" maxlength="20" autocomplete="nickname"
+               placeholder="ör. Kuzey, gece_kuşu, Anonim Kedi 🐈">
+      </div>
+
+      <!-- Zaman kapsülü -->
+      <div class="capsule" id="capsule">
+        <label class="toggle">
+          <input type="checkbox" id="letter-toggle">
+          <span class="toggle-ui" aria-hidden="true"></span>
+          <span class="toggle-text">
+            <strong>📬 Bu dilek bir gün bana geri gelsin</strong>
+            <small>Zaman kapsülüne koy; seçtiğin gün e-posta kutuna düşsün: “Bakalım gerçekleşmiş mi?”</small>
+          </span>
+        </label>
+
+        <div class="capsule-fields" id="capsule-fields" hidden>
+          <div class="field">
+            <label for="letter-email">E-posta adresin</label>
+            <input type="email" id="letter-email" name="email" autocomplete="email" inputmode="email"
+                   maxlength="254" placeholder="ornek@mail.com">
+            <small class="help">Herkese açık değildir; ağaçta ve duvarda asla görünmez.</small>
+          </div>
+
+          <fieldset class="dates">
+            <legend>Ne zaman gelsin?</legend>
+            <div class="date-chips" id="date-chips"><!-- app.js doldurur --></div>
+            <input type="date" id="letter-date" class="date-input" aria-label="Teslim tarihi" hidden>
+          </fieldset>
+
+          <label class="consent">
+            <input type="checkbox" id="letter-consent">
+            <span>E-posta adresimin, bu dileği seçtiğim tarihte bana göndermek amacıyla saklanmasına,
+              bunun için yurt dışındaki hizmet sağlayıcılara (veritabanı ve e-posta servisi) aktarılmasına
+              açık rıza veriyorum. Adresim gönderimden sonra silinir.
+              <a href="gizlilik.html" target="_blank" rel="noopener">Aydınlatma metni</a></span>
+          </label>
+        </div>
+      </div>
+
+      <button type="submit" id="submit">Dileğimi As ✨</button>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </form>
+
+    <section class="wall-wrap" aria-labelledby="wall-title">
+      <div class="wall-head">
+        <h2 id="wall-title">Dilek duvarı</h2>
+        <p class="wall-sub">Herkesin 2027'si, tek bir duvarda</p>
+      </div>
+      <ul class="wall" id="wall"></ul>
+      <button type="button" class="ghost" id="wall-more" hidden>Daha fazla dilek göster</button>
+    </section>
+
+    <button type="button" class="ghost share" id="share">Arkadaşına gönder 🎁</button>
+
+    <footer>
+      <p class="badge" id="mode-badge" hidden>Demo modu: dilekler sadece bu cihazda saklanıyor, e-posta gönderilmez.</p>
+      <p>C ve JavaScript ile yazıldı ·
+        <a href="https://www.instagram.com/nisa.intech/" rel="noopener">@nisa.intech</a> ·
+        <a href="https://github.com/hayrunnisabirkan/code-wish-tree" rel="noopener">Kaynak kod</a> ·
+        <a href="gizlilik.html">Gizlilik</a></p>
+      <p class="fineprint">Dilekler ve takma adlar herkese açık görünür. Lütfen kişisel bilgi yazma.</p>
+    </footer>
+  </main>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

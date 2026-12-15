@@ -1,0 +1,43 @@
+name: Send time-capsule letters
+
+# Her sabah 09:17'de (Türkiye, UTC+3) zamanı gelen dilekleri e-postayla gönderir.
+# Dakika bilerek 17: GitHub'da saat başı (:00) çok kalabalık olduğu için gecikme olur.
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Deneme: hiçbir e-posta göndermeden neyin gideceğini göster"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# Aynı anda iki postacı çalışırsa aynı e-posta iki kez gidebilir; bunu engelliyoruz.
+concurrency:
+  group: send-letters
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Send due letters
+        run: python tools/send_letters.py
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          EMAIL_API_KEY: ${{ secrets.EMAIL_API_KEY }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          # Elle çalıştırıp "dry run" işaretlersen hiçbir şey gönderilmez.
+          EMAIL_PROVIDER: ${{ inputs.dry_run && 'dry-run' || vars.EMAIL_PROVIDER || 'dry-run' }}
+          EMAIL_FROM_NAME: ${{ vars.EMAIL_FROM_NAME }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          MAX_PER_RUN: ${{ vars.MAX_PER_RUN }}

@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  c:
+    name: C (${{ matrix.cc }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        cc: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build (uyarılar hata sayılır)
+        run: make CC=${{ matrix.cc }} EXTRA_CFLAGS=-Werror
+      - name: Unit tests
+        run: make test CC=${{ matrix.cc }} EXTRA_CFLAGS=-Werror
+      - name: Smoke test (3 kare çiz ve çık)
+        run: ./build/codetree --frames 3 --no-color > /dev/null
+
+  web:
+    name: Web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax check
+        run: for f in web/js/*.js; do node --check "$f"; done
+      - name: Unit tests
+        run: npm test
+
+  mailer:
+    name: Mailer (Python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Unit tests
+        run: python -m unittest discover -s tests/mailer -v

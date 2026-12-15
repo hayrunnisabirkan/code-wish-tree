@@ -1,0 +1,130 @@
+// Web tarafındaki saf (DOM'a dokunmayan) fonksiyonların testleri.
+// Çalıştırmak için: npm test   (Node.js 20+ yerleşik test aracı, ek kütüphane yok)
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  LIMITS,
+  addMonths,
+  charLength,
+  formatDateTR,
+  normalizeWish,
+  todayInTurkey,
+  validateLetter,
+  validateWish,
+} from '../../web/js/validate.js';
+import { COLOR_KEYS, NOTE_COLORS } from '../../web/js/palette.js';
+import { COLORS, TREE_HEIGHT, hash32, ornamentCell, treeLayout } from '../../web/js/tree.js';
+
+test('normalizeWish boşlukları temizler, boş ismi null yapar, adresi küçültür', () => {
+  const w = normalizeWish({ text: '  Erasmus   kabulü \n ', name: '   ', color: 'pink', email: ' Ayse@Mail.COM ', deliverOn: '2027-12-31', consent: 1 });
+  assert.deepEqual(w, { text: 'Erasmus kabulü', name: null, color: 'pink', email: 'ayse@mail.com', deliverOn: '2027-12-31', consent: true });
+});
+
+test('normalizeWish geçersiz rengi atar, e-posta yoksa tarihi de atar', () => {
+  const w = normalizeWish({ text: 'Staj', name: ' Nisa ', color: 'black', email: '  ', deliverOn: '2027-12-31' });
+  assert.equal(w.color, null);
+  assert.equal(w.email, null);
+  assert.equal(w.deliverOn, null);
+  assert.equal(w.name, 'Nisa');
+});
+
+test('validateWish uzunluk sınırlarını uygular', () => {
+  assert.equal(validateWish({ text: 'Staj', name: null }), null);
+  assert.match(validateWish({ text: 'a', name: null }), /kısa/);
+  assert.match(validateWish({ text: 'a'.repeat(81), name: null }), /80/);
+  assert.match(validateWish({ text: 'Staj', name: 'x'.repeat(21) }), /20/);
+});
+
+test('charLength emojiyi tek karakter sayar (veritabanı gibi)', () => {
+  assert.equal(charLength('🎄'), 1);
+  assert.equal(charLength('Yıl 🎄'), 5);
+  assert.equal(validateWish({ text: '🎄'.repeat(80), name: null }), null);
+});
+
+test('hash32 deterministik ve 32 bit işaretsiz', () => {
+  assert.equal(hash32('abc'), hash32('abc'));
+  assert.notEqual(hash32('abc'), hash32('abd'));
+  for (const input of ['', 'x', 42, 'Mutlu Yıllar']) {
+    const h = hash32(input);
+    assert.ok(Number.isInteger(h) && h >= 0 && h <= 0xffffffff);
+  }
+});
+
+test('treeLayout terminal sürümüyle (src/tree.c) aynı oranları kullanır', () => {
+  const l = treeLayout(10);
+  assert.equal(l.cols, 19);
+  assert.equal(l.trunkWidth % 2, 1);
+  assert.equal(l.trunkTop, l.foliageTop + l.height);
+  assert.equal(l.rows, l.groundRow + 1);
+});
+
+test('her dilek ağacın içinde, sabit bir yere asılır', () => {
+  for (let id = 1; id <= 2000; id++) {
+    const { row, offset, color } = ornamentCell(id);
+    assert.ok(row >= 2 && row < TREE_HEIGHT, `satır dışarıda: ${row}`);
+    assert.ok(Math.abs(offset) <= row - 1, `sütun dışarıda: ${offset} (satır ${row})`);
+    assert.ok(COLORS.includes(color));
+  }
+  assert.deepEqual(ornamentCell(7), ornamentCell(7));
+});
+
+test('dilekler ağaca dengeli dağılır (alt yarı daha kalabalık)', () => {
+  let lower = 0;
+  for (let id = 1; id <= 4000; id++) if (ornamentCell(id).row >= TREE_HEIGHT / 2) lower++;
+  assert.ok(lower > 2400, `alt yarıda ${lower}/4000`);
+});
+
+test('validateLetter: adres, tarih aralığı ve onay', () => {
+  const today = '2026-12-15';
+  const ok = { email: 'a@b.co', deliverOn: '2027-06-15', consent: true };
+  assert.equal(validateLetter(ok, today), null);
+  assert.match(validateLetter({ ...ok, email: 'bozuk@adres' }, today), /E-posta/);
+  assert.match(validateLetter({ ...ok, email: null }, today), /E-posta/);
+  assert.match(validateLetter({ ...ok, deliverOn: today }, today), /yarın/);
+  assert.match(validateLetter({ ...ok, deliverOn: '2028-01-01' }, today), /En geç/);
+  assert.match(validateLetter({ ...ok, deliverOn: null }, today), /tarih/);
+  assert.match(validateLetter({ ...ok, consent: false }, today), /onay/);
+  assert.equal(validateLetter({ ...ok, deliverOn: LIMITS.lastLetterDate }, today), null);
+});
+
+test('addMonths ay sonlarını doğru taşır', () => {
+  assert.equal(addMonths('2026-12-15', 6), '2027-06-15');
+  assert.equal(addMonths('2026-08-31', 6), '2027-02-28');
+  assert.equal(addMonths('2027-11-30', 3), '2028-02-29');
+});
+
+test('tarih biçimleri', () => {
+  assert.equal(formatDateTR('2027-12-31'), '31 Aralık 2027');
+  assert.match(todayInTurkey(new Date('2026-12-31T22:30:00Z')), /^2027-01-01$/); // Türkiye UTC+3
+});
+
+test('palet: her rengin kâğıt, yazı ve ışık tonu var', () => {
+  assert.deepEqual(COLOR_KEYS, ['yellow', 'pink', 'blue', 'green', 'purple', 'orange']);
+  for (const key of COLOR_KEYS) {
+    for (const part of ['note', 'ink', 'glow']) assert.match(NOTE_COLORS[key][part], /^#[0-9a-f]{6}$/);
+  }
+});
+
+test('LocalStore (demo): latest, since, older ve tekrar engeli', async () => {
+  const mem = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => mem.set(k, String(v)),
+  };
+  const { LocalStore } = await import('../../web/js/store.js');
+  const store = new LocalStore();
+  const { wishes, total } = await store.latest(3);
+  assert.equal(wishes.length, 3);
+  assert.ok(total >= 3);
+  const firstShown = wishes[0].id;
+  const older = await store.older(firstShown, 2);
+  assert.equal(older.length, 2);
+  assert.ok(older[0].id > older[1].id, 'eskiler yeniden eskiye sıralı');
+  assert.ok(older.every((w) => w.id < firstShown));
+  const added = await store.add({ text: 'Test dileği', name: null, color: 'blue', email: 'a@b.co' });
+  assert.equal(added.letter, true);
+  assert.deepEqual((await store.since(added.id - 1)).map((w) => w.id), [added.id]);
+  assert.ok(!mem.get([...mem.keys()].find((k) => !k.includes('letter'))).includes('a@b.co'), 'demo e-posta saklamaz');
+  await assert.rejects(store.add({ text: 'TEST dileği', name: null, color: 'blue' }), { kind: 'duplicate' });
+});

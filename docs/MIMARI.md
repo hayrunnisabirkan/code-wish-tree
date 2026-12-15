@@ -1,6 +1,6 @@
 # Mimari: Bu proje nasıl çalışıyor?
 
-Bu belge projeyi **savunabilmen** için yazıldı. Bir jüri, mülakatçı ya da Instagram yorumunda biri "Bu nasıl çalışıyor?" diye sorduğunda cevabın burada.
+Bu belge projenin nasıl çalıştığını, hangi teknik kararların neden alındığını ve bilinen sınırlarını anlatır.
 
 ---
 
@@ -186,39 +186,10 @@ offset = hash2(id) % (2*row - 1) - (row - 1)
 | Ne | Komut | Kaç kontrol |
 |---|---|---|
 | C birim testleri | `make test` | 291 kontrol: geometri, simetri, ışık oranı, UTF-8, kar sınırları, tampon taşması |
-| JS birim testleri | `npm test` | 12 test: doğrulama, e-posta/tarih kuralları, ay sonu hesabı, Türkiye saati, palet, hash, dilek yerleşimi |
+| JS birim testleri | `npm test` | 13 test: doğrulama, e-posta/tarih kuralları, ay sonu hesabı, Türkiye saati, palet, hash, dilek yerleşimi, demo veri katmanı |
 | Postacı birim testleri | `python -m unittest discover -s tests/mailer` | 9 test: Türkçe tarih, HTML kaçışlama (escape), adres maskeleme, başarılı/başarısız işaretleme, limit, deneme modu |
 | CI (GitHub Actions) | her push'ta | gcc **ve** clang ile `-Werror` derleme, C/JS/Python testleri, duman testi (smoke test) |
 
 Ek olarak elle yapılan uçtan uca (end-to-end) test: yerel PostgreSQL + PostgREST (Supabase'in kullandığı API katmanı) + sahte e-posta sunucusu + iki sanal telefon. Dilek asma → zaman kapsülü → postacı → e-posta → adresin silinmesi zinciri baştan sona denendi.
 
-**CI (Continuous Integration / sürekli entegrasyon):** Her `git push`'tan sonra GitHub, kodu temiz bir makinede derleyip test eder. README'deki yeşil rozet bunu gösterir ve portföyde ciddi bir sinyaldir.
-
----
-
-## 7. Mülakatta sorulabilecek sorular (kendini test et)
-
-1. Supabase anahtarı herkese açık. Biri bu anahtarla bütün dilekleri silebilir mi? Neden?
-2. `cells[y * width + x]` ifadesi neden doğru çalışıyor? `width` yerine `rows` yazsaydık ne olurdu?
-3. Polling yerine WebSocket (gerçek zamanlı) kullansaydık artısı ve eksisi ne olurdu?
-4. `Math.random()` ile dilek yeri seçseydik ne sorun çıkardı?
-5. `render_scene`'e küçük bir tampon verilirse neden program çökmüyor?
-6. Bir saldırgan saniyede 100 dilek atan bir script yazarsa ne olur? Nasıl daha iyi koruruz?
-7. Dilek ve mektubu iki ayrı `POST` isteğiyle kaydetseydik ne gibi bir sorun çıkabilirdi?
-8. E-posta adreslerini `wishes` tablosunda gizli bir sütunda tutmak neden kötü bir fikir?
-9. Postacı aynı anda iki kez çalışırsa ne olur? Projede bunu ne engelliyor?
-
-<details>
-<summary>Cevap ipuçları</summary>
-
-1. Hayır. RLS'de `update`/`delete` politikası yok ve tablo yetkileri `revoke` edildi.
-2. Satır satır yan yana dizilmiş bellekte bir satır atlamak `width` hücre ilerlemek demek. `rows` ile hesap yanlış hücrelere, hatta dizi dışına çıkar.
-3. Artı: anında güncelleme, daha az boş istek. Eksi: açık bağlantı limiti (Supabase ücretsiz katmanda 200 eş zamanlı bağlantı), daha karmaşık kod.
-4. Her cihaz dilekleri farklı yerde görürdü, sayfa her yenilendiğinde yer değişirdi.
-5. `Writer.put_bytes` kalan kapasiteyi kontrol edip fazlasını kesiyor.
-6. Trigger saniyede ~30'dan fazlasını reddeder (sigorta), ama bu sınırın altındaki sahte dilekler yine girer. Acil durumda `accepting_wishes = false` ile asmayı durdurup temizlersin. Çözüm: Edge Function ile IP başına limit, CAPTCHA (ör. Cloudflare Turnstile) veya onaylı yayın.
-7. Dilek kaydedilir ama mektup kaydı başarısız olabilir (ya da tersi). Kullanıcı "kapsüle koydum" sanır, e-posta hiç gelmez. Tek fonksiyon + transaction bunu önler: ya hepsi ya hiçbiri (atomicity).
-8. Satır düzeyinde güvenlik satırları korur, sütunları değil. Tek bir yanlış `grant select` ya da `select *` bütün adresleri herkese açar. Ayrı tablo + politika yokluğu ile hata payı küçülür.
-9. Aynı e-posta iki kez gidebilir. Workflow'daki `concurrency: send-letters` ayarı aynı anda tek postacı çalışmasını sağlıyor. `mark_letter` da sadece `pending` satırları güncelliyor.
-
-</details>
+**CI (Continuous Integration / sürekli entegrasyon):** Her `git push`'tan sonra GitHub, kodu temiz bir makinede derleyip test eder. README'deki rozet son çalıştırmanın sonucunu gösterir.

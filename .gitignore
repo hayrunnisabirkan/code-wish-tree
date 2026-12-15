@@ -1,0 +1,26 @@
+# Derleme çıktıları
+build/
+*.o
+*.exe
+codetree
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Node
+node_modules/
+
+# Editör / işletim sistemi
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Gizli bilgiler: asla commit etme
+.env
+*.secret
+
+# Kişisel notlar (video planı vb.): GitHub'a gönderilmez
+ozel/

@@ -4,8 +4,13 @@
 Gerçek e-posta göndermez: sahte (fake) veritabanı ve sahte sağlayıcı kullanır.
 """
 
+import io
+import os
 import sys
+import threading
 import unittest
+from contextlib import redirect_stdout
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
@@ -118,3 +123,71 @@ class RunTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FakeApi(BaseHTTPRequestHandler):
+    """Yerel sahte sunucu: Brevo hesap ucu `status` kodunu döner, her isteği kaydeder."""
+
+    status = 200
+    requests: list = []
+
+    def do_GET(self):
+        FakeApi.requests.append(("GET", self.path, self.headers.get("api-key")))
+        self.send_response(FakeApi.status)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(b"{}")
+
+    def do_POST(self):
+        FakeApi.requests.append(("POST", self.path, None))
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(b"[]")
+
+    def log_message(self, *args):
+        pass
+
+
+class KeyCheckTests(unittest.TestCase):
+    def setUp(self):
+        FakeApi.requests = []
+        self.server = HTTPServer(("127.0.0.1", 0), FakeApi)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        base = f"http://127.0.0.1:{self.server.server_port}"
+        self.env = {
+            "SUPABASE_URL": base, "SUPABASE_SECRET_KEY": "sb_secret_test",
+            "EMAIL_PROVIDER": "brevo", "EMAIL_API_KEY": "xkeysib-test",
+            "EMAIL_FROM": "from@mail.com",
+            "EMAIL_API_URL": base + "/v3/smtp/email",
+            "EMAIL_ACCOUNT_URL": base + "/v3/account",
+        }
+        self.old_env = os.environ.copy()
+        os.environ.update(self.env)
+
+    def tearDown(self):
+        os.environ.clear()
+        os.environ.update(self.old_env)
+        self.server.shutdown()
+        self.server.server_close()
+
+    def run_main(self):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = sl.main()
+        return code, out.getvalue()
+
+    def test_working_key_is_checked_then_letters_are_read(self):
+        FakeApi.status = 200
+        code, out = self.run_main()
+        self.assertEqual(code, 0)
+        self.assertEqual(FakeApi.requests[0], ("GET", "/v3/account", "xkeysib-test"))
+        self.assertIn(("POST", "/rest/v1/rpc/due_letters", None), FakeApi.requests)
+        self.assertIn("anahtarı çalışıyor", out)
+
+    def test_broken_key_stops_before_touching_letters(self):
+        FakeApi.status = 401
+        code, out = self.run_main()
+        self.assertEqual(code, 1)
+        self.assertEqual([r[0] for r in FakeApi.requests], ["GET"])  # veritabanına hiç gidilmedi
+        self.assertIn("Mektuplara dokunulmadı", out)

@@ -37,6 +37,7 @@ from typing import Callable, Protocol
 
 USER_AGENT = "code-wish-tree-mailer/1.0"
 BREVO_API_URL = "https://api.brevo.com/v3/smtp/email"
+BREVO_ACCOUNT_URL = "https://api.brevo.com/v3/account"
 RESEND_API_URL = "https://api.resend.com/emails"
 
 # web/js/palette.js ile aynı renkler (post-it kâğıdı, yazı)
@@ -169,11 +170,20 @@ class HttpError(RuntimeError):
 
 
 def post_json(url: str, payload: object, headers: dict[str, str], timeout: float = 20) -> object:
-    data = json.dumps(payload).encode("utf-8")
+    return request_json(url, headers, payload, timeout)
+
+
+def get_json(url: str, headers: dict[str, str], timeout: float = 20) -> object:
+    return request_json(url, headers, None, timeout)
+
+
+def request_json(url: str, headers: dict[str, str], payload: object = None,
+                 timeout: float = 20) -> object:
+    data = None if payload is None else json.dumps(payload).encode("utf-8")
     request = urllib.request.Request(
         url,
         data=data,
-        method="POST",
+        method="GET" if payload is None else "POST",
         headers={"Content-Type": "application/json", "Accept": "application/json",
                  "User-Agent": USER_AGENT, **headers},
     )
@@ -214,8 +224,18 @@ class BrevoSender:
     """Brevo: ücretsiz katmanda günde 300 e-posta, alan adı (domain) olmadan da başlanabilir."""
 
     def __init__(self, api_key: str, from_email: str, from_name: str,
-                 api_url: str = BREVO_API_URL):
+                 api_url: str = BREVO_API_URL, account_url: str = BREVO_ACCOUNT_URL):
         self.api_key, self.from_email, self.from_name, self.api_url = api_key, from_email, from_name, api_url
+        self.account_url = account_url
+
+    def check(self) -> None:
+        """Anahtar çalışıyor mu? Hiç mail göndermez, sadece hesap bilgisini okur.
+
+        İki işe yarar: (1) Brevo anahtarları 90 gün kullanılmazsa kapanır; her sabahki bu
+        okuma anahtarı "kullanılıyor" tutmayı amaçlar. (2) Anahtar bozulduysa mektuplara
+        dokunmadan dururuz; yoksa 5 başarısız denemeden sonra mektuplar kalıcı olarak düşerdi.
+        """
+        get_json(self.account_url, {"api-key": self.api_key})
 
     def send(self, email: Email) -> None:
         post_json(self.api_url, {
@@ -302,7 +322,9 @@ def build_sender(provider: str) -> Sender:
         sys.exit("EMAIL_API_KEY ve EMAIL_FROM ayarlanmalı (GitHub Secrets).")
     api_url = os.environ.get("EMAIL_API_URL")  # sadece testlerde sahte sunucu için
     if provider == "brevo":
-        return BrevoSender(api_key, from_email, from_name, api_url or BREVO_API_URL)
+        account_url = os.environ.get("EMAIL_ACCOUNT_URL")  # sadece testlerde
+        return BrevoSender(api_key, from_email, from_name, api_url or BREVO_API_URL,
+                           account_url or BREVO_ACCOUNT_URL)
     if provider == "resend":
         return ResendSender(api_key, from_email, from_name, api_url or RESEND_API_URL)
     sys.exit(f"Bilinmeyen EMAIL_PROVIDER: {provider!r} (brevo | resend | dry-run)")
@@ -321,7 +343,18 @@ def main() -> int:
     limit = int(os.environ.get("MAX_PER_RUN") or 250)
 
     print(f"Sağlayıcı: {provider} · en fazla {limit} e-posta")
-    report = run(Supabase(url, key), build_sender(provider), site_url, limit,
+    sender = build_sender(provider)
+    check = getattr(sender, "check", None)
+    if check is not None:
+        try:
+            check()
+        except HttpError as error:
+            # Kırmızı biter, GitHub sana e-posta atar; mektuplar bekler, hiçbiri kaybolmaz.
+            print(f"E-posta anahtarı çalışmıyor (süresi dolmuş veya yetkisi eksik olabilir): {error}")
+            print("Mektuplara dokunulmadı. Yeni anahtarı GitHub Secrets'ta EMAIL_API_KEY olarak güncelle.")
+            return 1
+        print("E-posta anahtarı çalışıyor.")
+    report = run(Supabase(url, key), sender, site_url, limit,
                  mark=provider != "dry-run")  # deneme modunda mektupları "gönderildi" işaretleme
     return 1 if report.failed else 0  # hata varsa GitHub sana e-posta ile haber verir
 

@@ -11,13 +11,13 @@
 // anahtarını ASLA buraya yazma; o sadece GitHub Secrets'ta durur.
 
 export const CONFIG = Object.freeze({
-  SUPABASE_URL: '',
-  SUPABASE_KEY: '',
+  SUPABASE_URL: 'https://rkmbggwgkkedrngppeml.supabase.co',
+  SUPABASE_KEY: 'sb_publishable_a1-TqTxph04mAwKa1_CDhQ_QCLyDMDs',
 
   // Aydınlatma metninde (gizlilik.html) görünen iletişim adresi.
   // Boş bırakılırsa Instagram hesabı gösterilir. Kişisel adresin yerine
   // bu proje için ayrı bir adres açman önerilir.
-  CONTACT_EMAIL: '',
+  CONTACT_EMAIL: 'kodagaci2027@gmail.com',
   CONTACT_INSTAGRAM: 'nisa.intech',
 
   MAX_ORNAMENTS: 150, // ağaçta aynı anda gösterilecek en fazla dilek

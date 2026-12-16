@@ -138,7 +138,7 @@ const DEMO_LETTERS_KEY = 'codetree.demo.letters';
 const DEMO_SEED = [
   ['Ailemle sağlıklı, huzurlu bir yıl', null, 'green'],
   ['İlk hackathonumu kazanmak 🏆', 'Ece', 'yellow'],
-  ['Hayalimdeki staja kabul almak', null, 'blue'],
+  ['Yeni bir şehir keşfetmek 🗺️', null, 'blue'],
   ['Bol bol kitap okumak 📚', 'Mert', 'orange'],
   ['Kendi uygulamamı yayınlamak', 'Zeynep', 'purple'],
   ['Daha az ekran, daha çok deniz 🌊', null, 'blue'],

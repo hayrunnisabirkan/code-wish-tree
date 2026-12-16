@@ -29,6 +29,7 @@ const ERROR_MESSAGES = {
   date: `Tarih yarından ${formatDateTR(LIMITS.lastLetterDate)} tarihine kadar olabilir.`,
   letters: 'Bu adrese zaten 3 dilek yolda 📬 Onlar ulaşınca yenisini asabilirsin.',
   network: 'Bağlantı sorunu oldu. İnternetini kontrol edip tekrar dene.',
+  server: 'Dileğin şu an asılamadı 😕 Sorun bizde, senin internetinde değil. Birkaç dakika sonra tekrar dene.',
 };
 
 const $ = (id) => document.getElementById(id);
@@ -464,7 +465,7 @@ async function onSubmit(event) {
     el.shareAfter.hidden = false;
     el.canvas.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'center' });
   } catch (error) {
-    setStatus(ERROR_MESSAGES[error.kind] ?? ERROR_MESSAGES.network, 'error');
+    setStatus(ERROR_MESSAGES[error.kind] ?? ERROR_MESSAGES.server, 'error');
   } finally {
     el.submit.disabled = false;
   }

@@ -139,3 +139,29 @@ test('LocalStore (demo): latest, since, older ve tekrar engeli', async () => {
   assert.equal(await store.lettersPending(), lettersBefore + 1);
   assert.ok(![...mem.values()].some((v) => v.includes('Kimse bilmesin')), 'gizli metin saklanmaz');
 });
+
+test('SupabaseStore: sunucu hatası "server", ulaşılamama "network" olarak ayrılır', async () => {
+  const { SupabaseStore: Store } = await import('../../web/js/store.js');
+  const store = new Store('https://ornek.supabase.co', 'sb_publishable_test');
+  const realFetch = globalThis.fetch;
+  const realWarn = console.warn;
+  console.warn = () => {};
+  const wish = { text: 'Test dileği', name: '', color: 'blue' };
+  try {
+    // Bugün yaşadığımız durum: fonksiyon bulunamadı (404) -> internet sorunu DEĞİL
+    globalThis.fetch = async () =>
+      new Response(JSON.stringify({ code: 'PGRST202', message: 'Could not find the function' }), { status: 404 });
+    await assert.rejects(store.add(wish), (e) => e.kind === 'server');
+
+    // Bilinen hata hâlâ kendi türüne çevrilir
+    globalThis.fetch = async () => new Response(JSON.stringify({ message: 'blocked_content' }), { status: 400 });
+    await assert.rejects(store.add(wish), (e) => e.kind === 'blocked');
+
+    // Sunucuya hiç ulaşılamadı -> gerçekten bağlantı sorunu
+    globalThis.fetch = async () => { throw new TypeError('Failed to fetch'); };
+    await assert.rejects(store.add(wish), (e) => e.kind === 'network');
+  } finally {
+    globalThis.fetch = realFetch;
+    console.warn = realWarn;
+  }
+});

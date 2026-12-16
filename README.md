@@ -61,8 +61,8 @@ A Christmas tree **written in code**, in two parts:
 | Part | Tool | Tests |
 |---|---|---|
 | C model and renderer | custom `CHECK` runner, `gcc` and `clang` with `-Werror` | 291 checks |
-| Web logic (validation, layout, data layer) | `node:test`, no dependencies | 13 tests |
-| Time-capsule mailer | Python `unittest`, mock HTTP sender | 9 tests |
+| Web logic (validation, layout, data layer, error mapping) | `node:test`, no dependencies | 14 tests |
+| Time-capsule mailer | Python `unittest`, mock HTTP sender + local fake API | 11 tests |
 | Database rules | manual SQL against PostgreSQL 16 as `anon` and `service_role` | documented in [docs/MIMARI.md](docs/MIMARI.md) |
 
 All automated tests run on every push via GitHub Actions.

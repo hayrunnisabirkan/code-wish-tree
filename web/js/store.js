@@ -16,7 +16,8 @@ export class StoreError extends Error {
   constructor(kind, message) {
     super(message ?? kind);
     // 'blocked' | 'duplicate' | 'busy' | 'paused' | 'invalid' | 'email'
-    // | 'consent' | 'date' | 'letters' | 'network'
+    // | 'consent' | 'date' | 'letters'
+    // | 'network' (sunucuya hiç ulaşılamadı) | 'server' (ulaşıldı ama beklenmeyen bir hata döndü)
     this.kind = kind;
   }
 }
@@ -124,7 +125,9 @@ async function toStoreError(res) {
   const key = Object.keys(ERROR_KINDS).find((k) => message.includes(k));
   if (key) return new StoreError(ERROR_KINDS[key], message);
   if (body.code === '23514') return new StoreError('invalid', message); // check constraint
-  return new StoreError('network', message || `HTTP ${res.status}`);
+  // Tanımadığımız bir hata: internet sorunu değil, sunucu tarafı. Ayrıntı konsola (hata ayıklamak için).
+  console.warn('Kod Ağacı sunucu hatası:', res.status, body);
+  return new StoreError('server', message || `HTTP ${res.status}`);
 }
 
 // --- Demo: Supabase kurulmadan önce siteyi denemek için ---------------------

@@ -46,6 +46,7 @@
 
     <form class="wish-form" id="wish-form" novalidate>
       <h2 class="form-title">2027 dileğin</h2>
+      <p class="form-lead">Dileğini bizimle paylaşır mısın? ✨ Duvarda başkalarına ilham olur.</p>
 
       <!-- Dilek kutusu = canlı post-it önizlemesi -->
       <div class="note note-editor" id="note-editor" data-color="yellow">
@@ -68,6 +69,20 @@
         <label for="wish-name">Takma adın <span class="optional">· isteğe bağlı</span></label>
         <input id="wish-name" name="name" maxlength="20" autocomplete="nickname"
                placeholder="ör. Kuzey, gece_kuşu, Anonim Kedi 🐈">
+      </div>
+
+      <!-- Gizli dilek -->
+      <div class="capsule privacy" id="privacy">
+        <label class="toggle">
+          <input type="checkbox" id="private-toggle">
+          <span class="toggle-ui" aria-hidden="true"></span>
+          <span class="toggle-text">
+            <strong>🔒 Gizli dilek: sadece ben bileyim</strong>
+            <small>Ağaçta ve duvarda görünmez, kimse okuyamaz.</small>
+          </span>
+        </label>
+        <p class="nudge" id="private-nudge" hidden>💛 Paylaşırsan dileğin birine cesaret olabilir.
+          Takma ad kullanabilir ya da boş bırakabilirsin; kimse kim olduğunu bilmez.</p>
       </div>
 
       <!-- Zaman kapsülü -->
@@ -107,6 +122,8 @@
 
       <button type="submit" id="submit">Dileğimi As ✨</button>
       <p class="status" id="status" role="status" aria-live="polite"></p>
+      <!-- Dilek asıldıktan hemen sonra: paylaşmaya en istekli olunan an -->
+      <button type="button" class="share-after" id="share-after" hidden>Arkadaşlarına da dilek astır 🎁</button>
     </form>
 
     <section class="wall-wrap" aria-labelledby="wall-title">

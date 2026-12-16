@@ -146,7 +146,7 @@ Supabase → SQL Editor:
 
 ```sql
 -- Son 50 dilek
-select id, text, name, created_at from wishes order by id desc limit 50;
+select id, text, name, created_at from wishes where not private order by id desc limit 50;
 
 -- Uygunsuz bir dileği ağaçtan kaldır (silmez, gizler)
 update wishes set hidden = true where id = 123;

@@ -44,6 +44,8 @@ const el = {
   charCount: $('char-count'),
   swatches: $('swatches'),
   name: $('wish-name'),
+  privateToggle: $('private-toggle'),
+  privateNudge: $('private-nudge'),
   letterToggle: $('letter-toggle'),
   capsuleFields: $('capsule-fields'),
   email: $('letter-email'),
@@ -59,6 +61,7 @@ const el = {
   wall: $('wall'),
   wallMore: $('wall-more'),
   share: $('share'),
+  shareAfter: $('share-after'),
   badge: $('mode-badge'),
 };
 
@@ -161,7 +164,18 @@ function setColor(key) {
 
 function updateNotePreview() {
   el.charCount.textContent = `${charLength(el.text.value)}/${LIMITS.textMax}`;
-  el.noteSign.textContent = `— ${el.name.value.trim() || 'sen'}`;
+  const lock = el.privateToggle.checked ? ' · 🔒 gizli' : '';
+  el.noteSign.textContent = `— ${el.name.value.trim() || 'sen'}${lock}`;
+}
+
+function updateSubmitLabel() {
+  const capsule = el.letterToggle.checked;
+  const secret = el.privateToggle.checked;
+  el.submit.textContent =
+    secret && capsule ? 'Gizlice Kapsüle Koy 🔒📬'
+      : secret ? 'Gizlice As 🔒'
+        : capsule ? 'Dileğimi As ve Kapsüle Koy 📬'
+          : 'Dileğimi As ✨';
 }
 
 // --- Zaman kapsülü: tarih seçenekleri --------------------------------------------
@@ -386,6 +400,7 @@ async function onSubmit(event) {
     email: wantsLetter ? el.email.value : '',
     deliverOn: wantsLetter ? selectedDeliverDate() : null,
     consent: wantsLetter && el.consent.checked,
+    isPrivate: el.privateToggle.checked,
   });
 
   const problem = validateWish(wish) ?? (wantsLetter ? validateLetter(wish) : null);
@@ -400,12 +415,34 @@ async function onSubmit(event) {
   }
 
   el.submit.disabled = true;
-  setStatus(wantsLetter ? 'Dileğin ağaca ve zaman kapsülüne konuyor…' : 'Dileğin ağaca asılıyor…');
+  el.shareAfter.hidden = true;
+  setStatus(
+    wish.isPrivate ? 'Gizli dileğin gönderiliyor…'
+      : wantsLetter ? 'Dileğin ağaca ve zaman kapsülüne konuyor…'
+        : 'Dileğin ağaca asılıyor…',
+  );
   try {
     const saved = await addWithRetry(wish);
+    localStorage.setItem(COOLDOWN_KEY, String(Date.now() + CONFIG.COOLDOWN_MS));
+
+    // Gizli dilek ekranda hiçbir yerde gösterilmez (sunucu da onu kimseye vermez)
+    if (saved.private) {
+      el.text.value = '';
+      updateNotePreview();
+      if (saved.letter) setLettersPending(state.lettersPending + 1);
+      const when = saved.letter ? formatDateTR(wish.deliverOn) : '';
+      setStatus(
+        saved.letter
+          ? `Gizli dileğin zaman kapsülünde 🔒📬 ${when} günü sadece sana gelecek.`
+          : 'Gizli dileğin evrene gönderildi 🔒✨ Hiçbir yere kaydedilmedi, sadece sen biliyorsun.',
+        'success',
+      );
+      el.shareAfter.hidden = false;
+      return;
+    }
+
     state.own.add(saved.id);
     saveOwnIds();
-    localStorage.setItem(COOLDOWN_KEY, String(Date.now() + CONFIG.COOLDOWN_MS));
 
     setTotal(state.total + mergeWishes([saved], { fresh: true }));
     renderer.focusOn(saved.id);
@@ -424,6 +461,7 @@ async function onSubmit(event) {
     } else {
       setStatus('Dileğin ağaçta! ✨ Beyaz halkalı ışık senin.', 'success');
     }
+    el.shareAfter.hidden = false;
     el.canvas.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'center' });
   } catch (error) {
     setStatus(ERROR_MESSAGES[error.kind] ?? ERROR_MESSAGES.network, 'error');
@@ -446,9 +484,14 @@ async function addWithRetry(wish, attempts = 3) {
   }
 }
 
-async function onShare() {
+// afterWish: kişi az önce dilek astıysa paylaşım metni "ben astım, sen de as" olur.
+// Dileğin kendisi paylaşılmaz (gizli olabilir, kişisel olabilir).
+async function onShare(afterWish = false) {
   const url = `${location.origin}${location.pathname}`;
-  const data = { title: 'Kod Ağacı 2027 🎄', text: '2027 dileğini as, ağaçta bir ışık olsun ✨', url };
+  const text = afterWish
+    ? '2027 dileğimi kodla yazılmış bir ağaca astım 🎄 Sen de dileğini as ✨'
+    : '2027 dileğini as, ağaçta bir ışık olsun ✨';
+  const data = { title: 'Kod Ağacı 2027 🎄', text, url };
   if (navigator.share) {
     try {
       await navigator.share(data);
@@ -460,6 +503,7 @@ async function onShare() {
   try {
     await navigator.clipboard.writeText(url);
     setStatus('Link kopyalandı 📋 Arkadaşına gönder!', 'success');
+    el.shareAfter.hidden = true;
   } catch {
     setStatus(url);
   }
@@ -480,11 +524,18 @@ function init() {
   el.name.addEventListener('input', updateNotePreview);
   el.letterToggle.addEventListener('change', () => {
     el.capsuleFields.hidden = !el.letterToggle.checked;
-    el.submit.textContent = el.letterToggle.checked ? 'Dileğimi As ve Kapsüle Koy 📬' : 'Dileğimi As ✨';
+    updateSubmitLabel();
     if (el.letterToggle.checked) el.email.focus();
   });
+  el.privateToggle.addEventListener('change', () => {
+    el.privateNudge.hidden = !el.privateToggle.checked;
+    el.noteEditor.classList.toggle('is-private', el.privateToggle.checked);
+    updateNotePreview();
+    updateSubmitLabel();
+  });
   el.wallMore.addEventListener('click', showMoreOnWall);
-  el.share.addEventListener('click', onShare);
+  el.share.addEventListener('click', () => onShare(false));
+  el.shareAfter.addEventListener('click', () => onShare(true));
   el.cardClose.addEventListener('click', () => {
     el.card.hidden = true;
   });

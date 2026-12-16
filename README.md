@@ -11,7 +11,7 @@
 A Christmas tree **written in code**, in two parts:
 
 1. **`codetree`**: a C program that animates a tree in the terminal. Its leaves are made from the characters of a C snippet, the lights twinkle, and snow falls.
-2. **Wish Tree (web)**: the same tree, drawn on a `<canvas>` and served on a page that opens when someone scans a QR code. Visitors write their 2027 wish on a live sticky note, pick its colour and a nickname, and it is hung on the tree as a glowing ornament and pinned to a shared **wish wall**.
+2. **Wish Tree (web)**: the same tree, drawn on a `<canvas>` and served on a page that opens when someone scans a QR code. Visitors write their 2027 wish on a live sticky note, pick its colour and a nickname, and it is hung on the tree as a glowing ornament and pinned to a shared **wish wall**. A wish can also be kept **private**: it is never shown and its text is not stored publicly.
 3. **Time capsule**: optionally, the wish is emailed back to its author on a date they choose (up to 31 Dec 2027): *"Did it come true?"* The address is stored privately and deleted right after sending.
 
 > 🇹🇷 Türkçe dokümantasyon: [Kurulum](docs/KURULUM.md) · [Mimari ve nasıl çalışır](docs/MIMARI.md)
@@ -139,6 +139,7 @@ tools/send_letters.py  time-capsule mailer (stdlib only)
 - The publishable key in `config.js` is public by design. Access is controlled by **RLS policies and column-level grants**, not by hiding the key.
 - Anonymous users can only `SELECT` visible wishes and call `hang_wish()`. They cannot write tables directly, update, delete, read the `letters` table or the word list, or call the mailer functions.
 - Addresses are lower-cased, validated, capped at 3 pending letters per address, never returned by the API, and deleted after delivery or after 5 failed attempts.
+- **Private wishes:** the text of a private wish is never written to the public `wishes` table. With a time capsule it waits in the locked `letters` table and is erased after delivery; without one it is not stored at all.
 - User text is rendered with `textContent` only, never `innerHTML`, to prevent XSS. A strict Content Security Policy only allows scripts from the site itself.
 - Moderation: `update wishes set hidden = true where id = …` removes a wish from the tree. A kill switch (`update app_settings set accepting_wishes = false`) stops new wishes during a spam attack while the tree stays readable.
 - Flood guard: more than 300 wishes in 10 seconds returns `too_busy`; the client retries with random backoff.

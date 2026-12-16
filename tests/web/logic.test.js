@@ -18,7 +18,8 @@ import { COLORS, TREE_HEIGHT, hash32, ornamentCell, treeLayout } from '../../web
 
 test('normalizeWish boşlukları temizler, boş ismi null yapar, adresi küçültür', () => {
   const w = normalizeWish({ text: '  Erasmus   kabulü \n ', name: '   ', color: 'pink', email: ' Ayse@Mail.COM ', deliverOn: '2027-12-31', consent: 1 });
-  assert.deepEqual(w, { text: 'Erasmus kabulü', name: null, color: 'pink', email: 'ayse@mail.com', deliverOn: '2027-12-31', consent: true });
+  assert.deepEqual(w, { text: 'Erasmus kabulü', name: null, color: 'pink', email: 'ayse@mail.com', deliverOn: '2027-12-31', consent: true, isPrivate: false });
+  assert.equal(normalizeWish({ text: 'Gizli', isPrivate: 'evet' }).isPrivate, true);
 });
 
 test('normalizeWish geçersiz rengi atar, e-posta yoksa tarihi de atar', () => {
@@ -127,4 +128,14 @@ test('LocalStore (demo): latest, since, older ve tekrar engeli', async () => {
   assert.deepEqual((await store.since(added.id - 1)).map((w) => w.id), [added.id]);
   assert.ok(!mem.get([...mem.keys()].find((k) => !k.includes('letter'))).includes('a@b.co'), 'demo e-posta saklamaz');
   await assert.rejects(store.add({ text: 'TEST dileği', name: null, color: 'blue' }), { kind: 'duplicate' });
+
+  // Gizli dilek: hiçbir yere kaydedilmez, ağaçta görünmez, sadece mektup sayacı artar
+  const before = (await store.latest(1000)).total;
+  const lettersBefore = await store.lettersPending();
+  const secret = await store.add({ text: 'Kimse bilmesin', name: 'X', color: 'green', email: 'a@b.co', isPrivate: true });
+  assert.equal(secret.private, true);
+  assert.equal(secret.text, null);
+  assert.equal((await store.latest(1000)).total, before);
+  assert.equal(await store.lettersPending(), lettersBefore + 1);
+  assert.ok(![...mem.values()].some((v) => v.includes('Kimse bilmesin')), 'gizli metin saklanmaz');
 });

@@ -7,7 +7,10 @@
 -- Güvenlik fikri: Web sayfasındaki anahtar (publishable/anon key) herkese
 -- açıktır. Bu yüzden "kim ne yapabilir" kuralını tarayıcıda değil, burada,
 -- veritabanında koyuyoruz:
---   * Herkes dilek OKUYABİLİR (gizlenenler hariç).
+--   * Herkes dilek OKUYABİLİR (moderasyonla gizlenenler ve "gizli dilek"ler hariç).
+--   * "Gizli dilek"in metni wishes tablosuna HİÇ yazılmaz: zaman kapsülü
+--     seçildiyse kilitli letters tablosunda gönderilene kadar durur,
+--     seçilmediyse hiçbir yere kaydedilmez.
 --   * Herkes dilek ASABİLİR, ama sadece hang_wish() fonksiyonu üzerinden.
 --   * E-posta adresleri ayrı bir tabloda durur ve KİMSE okuyamaz;
 --     sadece e-posta gönderen GitHub Actions işi (secret key ile) erişir.
@@ -36,7 +39,25 @@ begin
     end if;
 end $$;
 
-create index if not exists wishes_visible_id_idx on public.wishes (id) where not hidden;
+-- Gizli dilek (sonradan eklendi): metni ve takma adı bu tabloda tutulmaz.
+-- Satır sadece sayaçlar ve sel koruması için vardır; RLS onu kimseye göstermez.
+alter table public.wishes add column if not exists private boolean not null default false;
+alter table public.wishes alter column text drop not null;
+alter table public.wishes drop constraint if exists wishes_text_length;
+do $$
+begin
+    if not exists (select 1 from pg_constraint where conname = 'wishes_text_valid') then
+        alter table public.wishes add constraint wishes_text_valid check (
+            (private and text is null and name is null)
+            or (not private and text is not null and char_length(text) between 2 and 80)
+        );
+    end if;
+end $$;
+
+-- Herkese açık listeyi hızlandıran indeks: sadece görünen dilekler
+drop index if exists public.wishes_visible_id_idx;
+create index wishes_visible_id_idx on public.wishes (id) where not hidden and not private;
+
 -- Tekrar ve sel kontrolleri "son X dakika" diye sorar; bu indeks olmadan her yeni
 -- dilekte bütün tablo taranırdı (tablo büyüdükçe her ekleme yavaşlardı).
 create index if not exists wishes_created_at_idx on public.wishes (created_at);
@@ -57,6 +78,20 @@ create table if not exists public.letters (
     -- Bekleyen bir mektubun mutlaka adresi olmalı
     constraint letters_pending_has_email check (status <> 'pending' or email is not null)
 );
+
+-- Gizli dileğin metni ve takma adı (sadece gizli + zaman kapsülü seçilince dolu).
+-- Gönderimden sonra adresle birlikte silinir.
+alter table public.letters add column if not exists private_text text;
+alter table public.letters add column if not exists private_name text;
+do $$
+begin
+    if not exists (select 1 from pg_constraint where conname = 'letters_private_valid') then
+        alter table public.letters add constraint letters_private_valid check (
+            (private_text is null or char_length(private_text) between 2 and 80)
+            and (private_name is null or char_length(private_name) between 1 and 20)
+        );
+    end if;
+end $$;
 
 create index if not exists letters_due_idx   on public.letters (deliver_on, id) where status = 'pending';
 create index if not exists letters_email_idx on public.letters (email)          where status = 'pending';
@@ -92,52 +127,70 @@ on conflict (word) do update set match = excluded.match;
 -- Eski sürümden kalan, masum kelimeleri yakalayan kayıt ("sık sık"):
 delete from public.blocked_words where word = 'sik';
 
--- 4) Ekleme öncesi kontrol: temizle, filtrele, spam'i yavaşlat --------
-create or replace function public.check_wish()
-returns trigger
+-- 4) Kelime filtresi ve ekleme öncesi kontrol --------------------------
+-- Metin yasaklı bir kelime içeriyor mu? Hem trigger hem hang_wish() kullanır.
+create or replace function public.is_blocked(p_text text)
+returns boolean
 language plpgsql
+stable
 security definer          -- blocked_words tablosunu okuyabilmesi için
 set search_path = public
 as $$
 declare
     normalized text;
 begin
-    -- Fazla boşlukları temizle
-    new.text := btrim(regexp_replace(new.text, '\s+', ' ', 'g'));
-    new.name := nullif(btrim(regexp_replace(coalesce(new.name, ''), '\s+', ' ', 'g')), '');
-
+    if p_text is null then
+        return false;
+    end if;
     -- Türkçe karakterleri ve "leet" yazımı sadeleştir: "S1kt!r" gibi hileler için
-    normalized := lower(translate(
-        new.text || ' ' || coalesce(new.name, ''),
-        'İIıŞşĞğÜüÖöÇç013457@$!|',
-        'iiissgguuooccoieastasii'
-    ));
+    normalized := lower(translate(p_text, 'İIıŞşĞğÜüÖöÇç013457@$!|', 'iiissgguuooccoieastasii'));
     normalized := btrim(regexp_replace(normalized, '[^a-z]+', ' ', 'g'));  -- harf dışını boşluk yap
     -- "s i k t i r" hilesi: yalnızca TEK HARFLİK parçaları birleştir. Bütün
     -- boşlukları silmek kelimeler arasında sahte eşleşme üretiyordu.
     normalized := regexp_replace(normalized, '\m([a-z])\M (?=[a-z]\M)', '\1', 'g');
 
-    if exists (
+    return exists (
         select 1 from public.blocked_words b
         where (b.match = 'contains' and normalized like '%' || b.word || '%')
            or (b.match = 'word' and (' ' || normalized || ' ') like '% ' || b.word || ' %')
-    ) then
-        raise exception 'blocked_content' using errcode = 'P0001';
-    end if;
+    );
+end;
+$$;
 
-    -- Aynı dilek 10 dakika içinde tekrar asılamaz
-    if exists (
-        select 1 from public.wishes w
-        where lower(w.text) = lower(new.text)
-          and w.created_at > now() - interval '10 minutes'
-    ) then
-        raise exception 'duplicate_wish' using errcode = 'P0001';
+create or replace function public.check_wish()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+    if new.private then
+        -- Gizli dileğin metni bu tabloya asla yazılmaz
+        new.text := null;
+        new.name := null;
+    else
+        -- Fazla boşlukları temizle
+        new.text := btrim(regexp_replace(new.text, '\s+', ' ', 'g'));
+        new.name := nullif(btrim(regexp_replace(coalesce(new.name, ''), '\s+', ' ', 'g')), '');
+
+        if public.is_blocked(new.text || ' ' || coalesce(new.name, '')) then
+            raise exception 'blocked_content' using errcode = 'P0001';
+        end if;
+
+        -- Aynı dilek 10 dakika içinde tekrar asılamaz
+        if exists (
+            select 1 from public.wishes w
+            where lower(w.text) = lower(new.text)
+              and w.created_at > now() - interval '10 minutes'
+        ) then
+            raise exception 'duplicate_wish' using errcode = 'P0001';
+        end if;
     end if;
 
     -- Sigorta (circuit breaker): son 10 saniyede 300'den fazla dilek gelirse yavaşla.
     -- Gerçek kullanıcılar için çok yüksek bir sınır (saniyede 30 dilek); amacı bir
     -- script'in veritabanını sınırsız doldurmasını engellemek. Site "busy" hatası
-    -- alınca birkaç saniye bekleyip kendiliğinden tekrar dener.
+    -- alınca birkaç saniye bekleyip kendiliğinden tekrar dener. Gizli dilekler de sayılır.
     if (select count(*) from public.wishes
         where created_at > now() - interval '10 seconds') >= 300 then
         raise exception 'too_busy' using errcode = 'P0001';
@@ -155,13 +208,17 @@ create trigger wishes_check
 -- 5) Dilek asma: sitenin kullandığı TEK yazma kapısı -----------------
 --    Dileği ve (istenirse) zaman kapsülü mektubunu tek işlemde (transaction)
 --    kaydeder: biri hata verirse ikisi de kaydedilmez.
+-- Eski sürüm (6 parametreli) kalırsa API iki fonksiyon arasında kararsız kalır
+drop function if exists public.hang_wish(text, text, text, text, date, boolean);
+
 create or replace function public.hang_wish(
     p_text       text,
     p_name       text    default null,
     p_color      text    default null,
     p_email      text    default null,
     p_deliver_on date    default null,
-    p_consent    boolean default false
+    p_consent    boolean default false,
+    p_private    boolean default false
 )
 returns json
 language plpgsql
@@ -169,9 +226,12 @@ security definer
 set search_path = public
 as $$
 declare
-    w       public.wishes;
-    v_email text := nullif(lower(btrim(coalesce(p_email, ''))), '');
-    v_today date := (now() at time zone 'Europe/Istanbul')::date;
+    w         public.wishes;
+    v_email   text    := nullif(lower(btrim(coalesce(p_email, ''))), '');
+    v_today   date    := (now() at time zone 'Europe/Istanbul')::date;
+    v_private boolean := coalesce(p_private, false);
+    v_text    text    := btrim(regexp_replace(coalesce(p_text, ''), '\s+', ' ', 'g'));
+    v_name    text    := nullif(btrim(regexp_replace(coalesce(p_name, ''), '\s+', ' ', 'g')), '');
 begin
     if not coalesce((select accepting_wishes from public.app_settings), true) then
         raise exception 'paused' using errcode = 'P0001';
@@ -194,19 +254,41 @@ begin
         end if;
     end if;
 
-    insert into public.wishes (text, name, color)
-    values (p_text, p_name, p_color)
+    if v_private then
+        -- Gizli dilek de aynı uzunluk kurallarına uyar
+        if char_length(v_text) not between 2 and 80 or char_length(coalesce(v_name, 'x')) > 20 then
+            raise exception 'bad_text' using errcode = 'P0001';
+        end if;
+        -- E-postayla gönderilecek her metin filtreden geçer (başkasının adresine
+        -- kötü söz göndermek için kullanılmasın diye)
+        if v_email is not null and public.is_blocked(v_text || ' ' || coalesce(v_name, '')) then
+            raise exception 'blocked_content' using errcode = 'P0001';
+        end if;
+    end if;
+
+    insert into public.wishes (text, name, color, private)
+    values (
+        case when v_private then null else p_text end,
+        case when v_private then null else p_name end,
+        p_color,
+        v_private
+    )
     returning * into w;
 
     if v_email is not null then
-        insert into public.letters (wish_id, email, deliver_on)
-        values (w.id, v_email, p_deliver_on);
+        insert into public.letters (wish_id, email, deliver_on, private_text, private_name)
+        values (
+            w.id, v_email, p_deliver_on,
+            case when v_private then v_text end,
+            case when v_private then v_name end
+        );
     end if;
+    -- Gizli + zaman kapsülü yok: metin hiçbir yere kaydedilmedi.
 
     -- Dikkat: e-posta adresini ASLA geri döndürmüyoruz
     return json_build_object(
         'id', w.id, 'text', w.text, 'name', w.name, 'color', w.color,
-        'created_at', w.created_at, 'letter', v_email is not null
+        'created_at', w.created_at, 'letter', v_email is not null, 'private', w.private
     );
 end;
 $$;
@@ -241,12 +323,14 @@ as $$
 begin
     -- Moderasyonla gizlenen dileklerin mektupları asla gönderilmez; adres silinir
     update public.letters l
-       set status = 'cancelled', email = null
+       set status = 'cancelled', email = null, private_text = null, private_name = null
       from public.wishes w
      where w.id = l.wish_id and l.status = 'pending' and w.hidden;
 
     return query
-        select l.id, l.email, l.deliver_on, w.text, w.name, w.color, w.created_at
+        select l.id, l.email, l.deliver_on,
+               coalesce(l.private_text, w.text), coalesce(l.private_name, w.name),
+               w.color, w.created_at
           from public.letters l
           join public.wishes w on w.id = l.wish_id
          where l.status = 'pending'
@@ -267,6 +351,7 @@ begin
         -- Veri minimizasyonu: gönderildi, adrese artık ihtiyacımız yok
         update public.letters
            set status = 'sent', sent_at = now(), email = null,
+               private_text = null, private_name = null,
                attempts = attempts + 1, last_error = null
          where id = p_id and status = 'pending';
     else
@@ -275,7 +360,9 @@ begin
            set attempts   = attempts + 1,
                last_error = left(p_error, 500),
                status     = case when attempts + 1 >= 5 then 'failed' else 'pending' end,
-               email      = case when attempts + 1 >= 5 then null else email end
+               email      = case when attempts + 1 >= 5 then null else email end,
+               private_text = case when attempts + 1 >= 5 then null else private_text end,
+               private_name = case when attempts + 1 >= 5 then null else private_name end
          where id = p_id and status = 'pending';
     end if;
 end;
@@ -291,7 +378,7 @@ drop policy if exists "Herkes gorunur dilekleri okuyabilir" on public.wishes;
 create policy "Herkes gorunur dilekleri okuyabilir"
     on public.wishes for select
     to anon, authenticated
-    using (not hidden);
+    using (not hidden and not private);
 
 -- Eski sürümdeki doğrudan ekleme politikası artık yok: yazma sadece hang_wish() ile
 drop policy if exists "Herkes dilek ekleyebilir" on public.wishes;
@@ -305,20 +392,21 @@ revoke all on public.blocked_words from anon, authenticated;
 revoke all on public.app_settings  from anon, authenticated;
 grant select on public.wishes to anon, authenticated;
 
-revoke all on function public.hang_wish(text, text, text, text, date, boolean) from public, anon, authenticated;
+revoke all on function public.hang_wish(text, text, text, text, date, boolean, boolean) from public, anon, authenticated;
+revoke all on function public.is_blocked(text)                                from public, anon, authenticated;
 revoke all on function public.letters_pending_count()                         from public, anon, authenticated;
 revoke all on function public.due_letters(int)                                from public, anon, authenticated;
 revoke all on function public.mark_letter(bigint, boolean, text)              from public, anon, authenticated;
 revoke all on function public.check_wish()                                    from public, anon, authenticated;
 
-grant execute on function public.hang_wish(text, text, text, text, date, boolean) to anon, authenticated;
+grant execute on function public.hang_wish(text, text, text, text, date, boolean, boolean) to anon, authenticated;
 grant execute on function public.letters_pending_count()                         to anon, authenticated;
 grant execute on function public.due_letters(int)                                to service_role;
 grant execute on function public.mark_letter(bigint, boolean, text)              to service_role;
 
 -- =====================================================================
 -- Moderasyon (panelden, SQL Editor'da):
---   select id, text, name, created_at from wishes order by id desc limit 50;
+--   select id, text, name, created_at from wishes where not private order by id desc limit 50;
 --   update wishes set hidden = true where id = 123;   -- dileği ağaçtan kaldır
 --                                                      -- (bekleyen mektubu da iptal olur)
 --   insert into blocked_words (word, match) values ('kelime', 'contains');

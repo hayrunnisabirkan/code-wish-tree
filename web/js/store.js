@@ -5,7 +5,7 @@
 //   latest(limit)    -> { wishes, total }   en son dilekler + toplam sayı
 //   since(lastId)    -> wishes              lastId'den sonra gelen yeni dilekler
 //   older(beforeId)  -> wishes              beforeId'den eski dilekler (duvarda "daha fazla")
-//   add(wish)        -> wish                dilek asar (+ isterse zaman kapsülü)
+//   add(wish)        -> wish                dilek asar (+ isterse zaman kapsülü, gizli dilek)
 //   lettersPending() -> number              geleceğe yolda olan mektup sayısı
 //
 // İki uygulaması var: SupabaseStore (gerçek) ve LocalStore (demo).
@@ -62,7 +62,7 @@ export class SupabaseStore {
   }
 
   // Tek kapı: veritabanındaki hang_wish() fonksiyonu (RPC = Remote Procedure Call)
-  async add({ text, name, color, email, deliverOn, consent }) {
+  async add({ text, name, color, email, deliverOn, consent, isPrivate }) {
     const res = await this.#request(`${this.base}/rpc/hang_wish`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -73,6 +73,7 @@ export class SupabaseStore {
         p_email: email,
         p_deliver_on: email ? deliverOn : null,
         p_consent: Boolean(email && consent),
+        p_private: Boolean(isPrivate),
       }),
     });
     return res.json();
@@ -109,6 +110,7 @@ const ERROR_KINDS = {
   consent_required: 'consent',
   bad_date: 'date',
   too_many_letters: 'letters',
+  bad_text: 'invalid',
 };
 
 async function toStoreError(res) {
@@ -185,7 +187,12 @@ export class LocalStore {
       .slice(0, limit);
   }
 
-  async add({ text, name, color, email }) {
+  async add({ text, name, color, email, isPrivate }) {
+    // Gizli dilek: demo modunda da hiçbir yere kaydedilmez
+    if (isPrivate) {
+      if (email) localStorage.setItem(DEMO_LETTERS_KEY, String((await this.lettersPending()) + 1));
+      return { id: null, text: null, name: null, color, created_at: new Date().toISOString(), letter: Boolean(email), private: true };
+    }
     const all = this.#load();
     if (all.some((w) => w.text.toLowerCase() === text.toLowerCase())) throw new StoreError('duplicate');
     const wish = {

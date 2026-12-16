@@ -43,7 +43,7 @@ export function formatDateTR(isoDate) {
 
 // --- Doğrulama ---------------------------------------------------------------
 
-export function normalizeWish({ text, name, color, email, deliverOn, consent } = {}) {
+export function normalizeWish({ text, name, color, email, deliverOn, consent, isPrivate } = {}) {
   const cleanEmail = clean(email).toLowerCase();
   return {
     text: clean(text),
@@ -52,6 +52,7 @@ export function normalizeWish({ text, name, color, email, deliverOn, consent } =
     email: cleanEmail || null,
     deliverOn: cleanEmail ? deliverOn || null : null,
     consent: Boolean(consent),
+    isPrivate: Boolean(isPrivate), // gizli dilek: ağaçta ve duvarda görünmez
   };
 }
 

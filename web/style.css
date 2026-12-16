@@ -250,6 +250,17 @@ h1 {
   font-size: 1.15rem;
 }
 
+.form-lead {
+  margin: -6px 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+/* Gizli dilek seçiliyken post-it hafifçe "kapanır" */
+.note-editor.is-private {
+  filter: saturate(0.55) brightness(0.92);
+}
+
 .note-editor {
   margin: 8px 6px 0;
   padding: 22px 18px 12px;
@@ -454,6 +465,23 @@ input:focus {
   margin-top: 2px;
   color: var(--muted);
   font-size: 0.85rem;
+}
+
+.privacy {
+  border-color: rgba(180, 160, 255, 0.4);
+  background:
+    radial-gradient(circle at 100% 0, rgba(180, 160, 255, 0.12), transparent 55%),
+    rgba(0, 0, 0, 0.15);
+}
+
+.nudge {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 209, 102, 0.1);
+  color: var(--text, #eef3ff);
+  font-size: 0.88rem;
+  line-height: 1.45;
 }
 
 .capsule-fields {
@@ -666,6 +694,28 @@ input:focus {
 
 #wall-more[hidden] {
   display: none;
+}
+
+/* Dilek asıldıktan sonra çıkan paylaş düğmesi */
+.share-after {
+  margin-top: -6px;
+  padding: 12px;
+  border: 1px solid rgba(255, 209, 102, 0.6);
+  border-radius: 12px;
+  background: rgba(255, 209, 102, 0.12);
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+  animation: share-pop 0.4s ease-out;
+}
+
+@keyframes share-pop {
+  from { transform: scale(0.92); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .share-after { animation: none; }
 }
 
 .ghost {

@@ -41,3 +41,18 @@ jobs:
           EMAIL_FROM_NAME: ${{ vars.EMAIL_FROM_NAME }}
           SITE_URL: ${{ vars.SITE_URL }}
           MAX_PER_RUN: ${{ vars.MAX_PER_RUN }}
+
+  # GitHub, herkese açık depolarda 60 gün commit olmazsa zamanlanmış işleri (schedule)
+  # kendiliğinden durdurur; o zaman 2027'deki mektuplar gitmezdi. Bu iş her gün bu
+  # workflow'u yeniden "etkin" işaretleyerek o sayacı sıfırlar. Mail göndermez,
+  # repoya commit atmaz; sadece bu adım için "actions: write" izni alır.
+  keepalive:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow enable send-letters.yml --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

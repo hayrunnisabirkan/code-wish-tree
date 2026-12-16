@@ -20,8 +20,51 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>">
   <link rel="preload" href="fonts/caveat-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
+  <script src="js/intro.js"></script>
 </head>
 <body>
+  <!-- Süsler: tamamen dekoratif, ekran okuyucular atlar (aria-hidden) -->
+  <div class="intro-screen" aria-hidden="true">
+    <p class="intro-cmd"><span class="intro-prompt">$</span> <span class="intro-typed">./kod_agaci</span><span class="intro-cursor"></span></p>
+  </div>
+  <div class="garland" aria-hidden="true">
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+  </div>
+  <div class="tinsel" aria-hidden="true"></div>
+  <div class="tinsel-side left" aria-hidden="true"></div>
+  <div class="tinsel-side right" aria-hidden="true"></div>
+  <div class="hangers" aria-hidden="true">
+    <span class="hanger h1"><img src="img/wreath.svg" alt="" width="48" height="56"></span>
+    <span class="hanger h2"><img src="img/ball.svg" alt="" width="40" height="48"></span>
+    <span class="hanger h3 wide"><img src="img/candy-cane.svg" alt="" width="32" height="56"></span>
+    <span class="hanger h4 wide"><img src="img/ball-gold.svg" alt="" width="40" height="48"></span>
+    <span class="hanger h5 wide"><img src="img/gift.svg" alt="" width="40" height="46"></span>
+    <span class="hanger h6 wide"><img src="img/candy-cane.svg" alt="" width="32" height="56"></span>
+    <span class="hanger h7"><img src="img/ball-gold.svg" alt="" width="40" height="48"></span>
+    <span class="hanger h8"><img src="img/stocking.svg" alt="" width="40" height="52"></span>
+  </div>
+  <div class="snow" aria-hidden="true">
+    <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+  </div>
   <main class="app">
     <header class="top">
       <p class="eyebrow">// wishes_2027.c</p>
@@ -53,7 +96,7 @@
         <span class="tape" aria-hidden="true"></span>
         <label for="wish-text" class="visually-hidden">2027 dileğin</label>
         <textarea id="wish-text" name="text" maxlength="80" rows="3" required
-                  placeholder="2027'de en çok ne istiyorsun?"></textarea>
+                  placeholder="2027'den beklentilerin neler? 🌟"></textarea>
         <div class="note-foot">
           <span class="note-sign" id="note-sign">— sen</span>
           <span class="char-count" id="char-count" aria-hidden="true">0/80</span>

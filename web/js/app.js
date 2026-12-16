@@ -3,6 +3,7 @@
 import { CONFIG } from './config.js';
 import { COLOR_KEYS, DEFAULT_COLOR, NOTE_COLORS } from './palette.js';
 import { createStore } from './store.js';
+import { storyBlob } from './story.js';
 import { TreeRenderer, hash32 } from './tree.js';
 import {
   LIMITS,
@@ -63,6 +64,7 @@ const el = {
   wallMore: $('wall-more'),
   share: $('share'),
   shareAfter: $('share-after'),
+  storyButton: $('story-button'),
   badge: $('mode-badge'),
 };
 
@@ -417,6 +419,7 @@ async function onSubmit(event) {
 
   el.submit.disabled = true;
   el.shareAfter.hidden = true;
+  el.storyButton.hidden = true;
   setStatus(
     wish.isPrivate ? 'Gizli dileğin gönderiliyor…'
       : wantsLetter ? 'Dileğin ağaca ve zaman kapsülüne konuyor…'
@@ -463,6 +466,11 @@ async function onSubmit(event) {
       setStatus('Dileğin ağaçta! ✨ Beyaz halkalı ışık senin.', 'success');
     }
     el.shareAfter.hidden = false;
+    // Hikâye resmini hemen arka planda hazırla: düğmeye basınca beklemeden paylaşılsın
+    // (iOS Safari, dokunuştan uzun süre sonra açılan paylaşım menüsünü engelliyor).
+    state.story = storyBlob(saved, siteUrl());
+    state.story.catch(() => {});
+    el.storyButton.hidden = false;
     el.canvas.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'center' });
   } catch (error) {
     setStatus(ERROR_MESSAGES[error.kind] ?? ERROR_MESSAGES.server, 'error');
@@ -487,8 +495,36 @@ async function addWithRetry(wish, attempts = 3) {
 
 // afterWish: kişi az önce dilek astıysa paylaşım metni "ben astım, sen de as" olur.
 // Dileğin kendisi paylaşılmaz (gizli olabilir, kişisel olabilir).
+const siteUrl = () => `${location.origin}${location.pathname}`;
+
+// Dileğin hikâye resmini paylaş: telefonda paylaşım menüsü (Instagram), olmazsa indir
+async function onStory() {
+  let blob;
+  try {
+    blob = await state.story;
+  } catch {
+    setStatus('Resim hazırlanamadı 😕 Sayfayı yenileyip tekrar dene.', 'error');
+    return;
+  }
+  const file = new File([blob], 'kod-agaci-2027.png', { type: 'image/png' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: 'Kod Ağacı 2027 🎄' });
+    } catch {
+      /* kullanıcı paylaşımı iptal etti */
+    }
+    return;
+  }
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = file.name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  setStatus('Resim indirildi 📸 Instagram hikâyene ekleyebilirsin!', 'success');
+}
+
 async function onShare(afterWish = false) {
-  const url = `${location.origin}${location.pathname}`;
+  const url = siteUrl();
   const text = afterWish
     ? '2027 dileğimi kodla yazılmış bir ağaca astım 🎄 Sen de dileğini as ✨'
     : '2027 dileğini as, ağaçta bir ışık olsun ✨';
@@ -537,6 +573,7 @@ function init() {
   el.wallMore.addEventListener('click', showMoreOnWall);
   el.share.addEventListener('click', () => onShare(false));
   el.shareAfter.addEventListener('click', () => onShare(true));
+  el.storyButton.addEventListener('click', onStory);
   el.cardClose.addEventListener('click', () => {
     el.card.hidden = true;
   });

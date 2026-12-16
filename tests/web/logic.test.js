@@ -165,3 +165,14 @@ test('SupabaseStore: sunucu hatası "server", ulaşılamama "network" olarak ayr
     console.warn = realWarn;
   }
 });
+
+
+test('hikâye resmi: metin satırlara bölünür, sığmayan kısım "…" ile kesilir', async () => {
+  const { wrapLines } = await import('../../web/js/story.js');
+  const measure = (t) => t.length * 10; // her harf 10 piksel varsayalım
+  assert.deepEqual(wrapLines('bir iki üç dört', 70, measure), ['bir iki', 'üç dört']);
+  assert.deepEqual(wrapLines('kısa', 500, measure), ['kısa']);
+  // tek kelime genişlikten uzunsa yine de kendi satırında kalır (kaybolmaz)
+  assert.deepEqual(wrapLines('çokuzunbirkelime', 50, measure), ['çokuzunbirkelime']);
+  assert.deepEqual(wrapLines('a b c d e f', 10, measure, 3), ['a', 'b', 'c…']);
+});

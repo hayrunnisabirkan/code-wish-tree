@@ -188,7 +188,7 @@ offset = hash2(id) % (2*row - 1) - (row - 1)
 | Ne | Komut | Kaç kontrol |
 |---|---|---|
 | C birim testleri | `make test` | 291 kontrol: geometri, simetri, ışık oranı, UTF-8, kar sınırları, tampon taşması |
-| JS birim testleri | `npm test` | 14 test: doğrulama, e-posta/tarih kuralları, ay sonu hesabı, Türkiye saati, palet, hash, dilek yerleşimi, demo veri katmanı, hata türleri (sunucu ≠ bağlantı) |
+| JS birim testleri | `npm test` | 15 test: doğrulama, hikâye resmi satır bölme, e-posta/tarih kuralları, ay sonu hesabı, Türkiye saati, palet, hash, dilek yerleşimi, demo veri katmanı, hata türleri (sunucu ≠ bağlantı) |
 | Postacı birim testleri | `python -m unittest discover -s tests/mailer` | 11 test: Türkçe tarih, HTML kaçışlama (escape), adres maskeleme, başarılı/başarısız işaretleme, limit, deneme modu, bozuk anahtarda mektuplara dokunmadan durma |
 | CI (GitHub Actions) | her push'ta | gcc **ve** clang ile `-Werror` derleme, C/JS/Python testleri, duman testi (smoke test) |
 

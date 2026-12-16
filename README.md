@@ -8,10 +8,10 @@
 
 **▶ Live demo:** [hayrunnisabirkan.github.io/code-wish-tree](https://hayrunnisabirkan.github.io/code-wish-tree/): scan the QR, hang a wish, and it appears on everyone's tree.
 
-A Christmas tree **written in code**, in two parts:
+A Christmas tree **written in code**, in three parts:
 
 1. **`codetree`**: a C program that animates a tree in the terminal. Its leaves are made from the characters of a C snippet, the lights twinkle, and snow falls.
-2. **Wish Tree (web)**: the same tree, drawn on a `<canvas>` and served on a page that opens when someone scans a QR code. Visitors write their 2027 wish on a live sticky note, pick its colour and a nickname, and it is hung on the tree as a glowing ornament and pinned to a shared **wish wall**. A wish can also be kept **private**: it is never shown and its text is not stored publicly.
+2. **Wish Tree (web)**: the same tree, drawn on a `<canvas>` and served on a page that opens when someone scans a QR code. Visitors write their 2027 wish on a live sticky note, pick its colour and a nickname, and it is hung on the tree as a glowing ornament and pinned to a shared **wish wall**. A wish can also be kept **private**: it is never shown and its text is not stored publicly. After hanging a public wish, visitors can share a 1080×1920 **story image** of their note, drawn on a `<canvas>` in their own browser (nothing is uploaded).
 3. **Time capsule**: optionally, the wish is emailed back to its author on a date they choose (up to 31 Dec 2027): *"Did it come true?"* The address is stored privately and deleted right after sending.
 
 > 🇹🇷 Türkçe dokümantasyon: [Kurulum](docs/KURULUM.md) · [Mimari ve nasıl çalışır](docs/MIMARI.md)
@@ -61,7 +61,7 @@ A Christmas tree **written in code**, in two parts:
 | Part | Tool | Tests |
 |---|---|---|
 | C model and renderer | custom `CHECK` runner, `gcc` and `clang` with `-Werror` | 291 checks |
-| Web logic (validation, layout, data layer, error mapping) | `node:test`, no dependencies | 14 tests |
+| Web logic (validation, layout, data layer, error mapping, story image) | `node:test`, no dependencies | 15 tests |
 | Time-capsule mailer | Python `unittest`, mock HTTP sender + local fake API | 11 tests |
 | Database rules | manual SQL against PostgreSQL 16 as `anon` and `service_role` | documented in [docs/MIMARI.md](docs/MIMARI.md) |
 

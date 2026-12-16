@@ -508,6 +508,10 @@ async function onStory() {
   }
   const file = new File([blob], 'kod-agaci-2027.png', { type: 'image/png' });
   if (navigator.canShare?.({ files: [file] })) {
+    // Instagram, paylaşım menüsünden gelen resmi (özellikle iPhone'da) sadece DM / gönderi
+    // olarak alıyor; hikâyeye doğrudan koyma izni vermiyor. En sağlam yol: resmi kaydetmek,
+    // sonra Instagram'da hikâye oluşturup galeriden seçmek. Bunu menü açılmadan söylüyoruz.
+    setStatus('İpucu: menüde “Resmi Kaydet”i seç, sonra Instagram’da hikâye açıp galeriden ekle 📸', 'success');
     try {
       await navigator.share({ files: [file], title: 'Kod Ağacı 2027 🎄' });
     } catch {

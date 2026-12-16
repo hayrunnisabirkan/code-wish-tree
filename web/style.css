@@ -731,6 +731,71 @@ input:focus {
   color: #fff;
 }
 
+/* Hikâye resmi penceresi (<dialog>) */
+.story-dialog {
+  width: min(92vw, 420px);
+  max-height: 94vh;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--card);
+  color: var(--text);
+  overflow: auto;
+}
+
+.story-dialog::backdrop {
+  background: rgba(2, 3, 8, 0.8);
+}
+
+.story-dialog h2 {
+  margin: 0 0 12px;
+  font-size: 1.1rem;
+  text-align: center;
+}
+
+.story-dialog img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 52vh;
+  margin: 0 auto;
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  /* iPhone'da basılı tutunca "Fotoğraflara Ekle" menüsü çıksın */
+  -webkit-touch-callout: default;
+}
+
+.story-steps {
+  margin: 14px 0;
+  padding-left: 22px;
+  color: #d6deea;
+  font-size: 0.92rem;
+}
+
+.story-steps li + li {
+  margin-top: 4px;
+}
+
+.story-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.story-actions > * {
+  flex: 1 1 auto;
+  text-align: center;
+}
+
+.story-download {
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--gold);
+  color: #1a1400;
+  font-weight: 700;
+  text-decoration: none;
+}
+
 @keyframes share-pop {
   from { transform: scale(0.92); opacity: 0; }
   to { transform: scale(1); opacity: 1; }

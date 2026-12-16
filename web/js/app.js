@@ -65,6 +65,11 @@ const el = {
   share: $('share'),
   shareAfter: $('share-after'),
   storyButton: $('story-button'),
+  storyDialog: $('story-dialog'),
+  storyImage: $('story-image'),
+  storyDownload: $('story-download'),
+  storyShare: $('story-share'),
+  storyClose: $('story-close'),
   badge: $('mode-badge'),
 };
 
@@ -497,7 +502,11 @@ async function addWithRetry(wish, attempts = 3) {
 // Dileğin kendisi paylaşılmaz (gizli olabilir, kişisel olabilir).
 const siteUrl = () => `${location.origin}${location.pathname}`;
 
-// Dileğin hikâye resmini paylaş: telefonda paylaşım menüsü (Instagram), olmazsa indir
+// Dileğin hikâye resmi: büyük önizleme açılır. Instagram, sitelerin hikâyeye doğrudan
+// resim koymasına izin vermiyor (paylaşım menüsü sadece DM / gönderi sunuyor). En sağlam
+// yol: resmi telefona kaydetmek (basılı tut / İndir), sonra Instagram'da galeriden seçmek.
+let storyUrl = null;
+
 async function onStory() {
   let blob;
   try {
@@ -506,25 +515,22 @@ async function onStory() {
     setStatus('Resim hazırlanamadı 😕 Sayfayı yenileyip tekrar dene.', 'error');
     return;
   }
+  if (storyUrl) URL.revokeObjectURL(storyUrl);
+  storyUrl = URL.createObjectURL(blob);
+  el.storyImage.src = storyUrl;
+  el.storyDownload.href = storyUrl;
+
   const file = new File([blob], 'kod-agaci-2027.png', { type: 'image/png' });
-  if (navigator.canShare?.({ files: [file] })) {
-    // Instagram, paylaşım menüsünden gelen resmi (özellikle iPhone'da) sadece DM / gönderi
-    // olarak alıyor; hikâyeye doğrudan koyma izni vermiyor. En sağlam yol: resmi kaydetmek,
-    // sonra Instagram'da hikâye oluşturup galeriden seçmek. Bunu menü açılmadan söylüyoruz.
-    setStatus('İpucu: menüde “Resmi Kaydet”i seç, sonra Instagram’da hikâye açıp galeriden ekle 📸', 'success');
+  const canShareFile = Boolean(navigator.canShare?.({ files: [file] }));
+  el.storyShare.hidden = !canShareFile;
+  el.storyShare.onclick = async () => {
     try {
       await navigator.share({ files: [file], title: 'Kod Ağacı 2027 🎄' });
     } catch {
       /* kullanıcı paylaşımı iptal etti */
     }
-    return;
-  }
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = file.name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-  setStatus('Resim indirildi 📸 Instagram hikâyene ekleyebilirsin!', 'success');
+  };
+  el.storyDialog.showModal();
 }
 
 async function onShare(afterWish = false) {
@@ -578,6 +584,11 @@ function init() {
   el.share.addEventListener('click', () => onShare(false));
   el.shareAfter.addEventListener('click', () => onShare(true));
   el.storyButton.addEventListener('click', onStory);
+  el.storyClose.addEventListener('click', () => el.storyDialog.close());
+  // Pencerenin dışına (arka plana) dokununca kapansın
+  el.storyDialog.addEventListener('click', (event) => {
+    if (event.target === el.storyDialog) el.storyDialog.close();
+  });
   el.cardClose.addEventListener('click', () => {
     el.card.hidden = true;
   });
